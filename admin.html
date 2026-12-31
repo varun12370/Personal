@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin | Personal</title>
+<style>
+:root{font-family:system-ui,"Segoe UI",sans-serif;color:#1b2b45;background:#eef2f7}
+*{box-sizing:border-box}body{margin:0}header{display:flex;align-items:center;justify-content:space-between;padding:18px max(20px,calc((100vw - 1000px)/2));background:white;border-bottom:1px solid #d9e1eb;gap:12px}.brand{font-weight:700;color:#214b87}
+a{color:#214b87}.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.top a{font-size:14px}
+main{max-width:1040px;margin:auto;padding:32px 20px 64px}h1{font-size:34px;letter-spacing:-.035em;margin:0 0 6px}h2{font-size:20px;margin:0 0 16px}p{line-height:1.5;color:#53647e;margin:8px 0 18px}.warn{background:#fff2d9;border:1px solid #ead5a7;padding:14px 16px;border-radius:10px;color:#684715;font-size:14px;line-height:1.5;margin:20px 0}.panel{background:white;border:1px solid #d9e1eb;border-radius:14px;padding:22px;margin-top:18px}.fields{display:grid;grid-template-columns:1fr 1fr 140px;gap:12px;align-items:end}label{display:block;font-weight:600;font-size:14px}input,select{display:block;width:100%;border:1px solid #a8b5c8;border-radius:8px;padding:10px;background:#fff;font:inherit;margin-top:7px;color:inherit}button{border:1px solid #214b87;background:#214b87;color:white;padding:10px 14px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}button.secondary{background:white;color:#214b87;border-color:#b3c0d0}button.danger{background:white;color:#9c2d2d;border-color:#d4a2a2}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #9ab8e7;outline-offset:2px}.buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.row{border-top:1px solid #e0e6ee;padding:14px 0}.row:first-child{border-top:0}.row h3{font-size:17px;margin:0 0 8px}.row .rowhead{display:flex;justify-content:space-between;gap:12px;align-items:center}.muted{font-size:14px;color:#53647e}.badge{font-size:12px;background:#e1ebfa;color:#214b87;padding:4px 8px;border-radius:20px}.status{margin-top:13px;min-height:22px;color:#286744;font-size:14px}.status.error{color:#9c2d2d}.notice{font-size:14px}dialog{border:1px solid #d9e1eb;border-radius:14px;padding:22px;width:min(92vw,420px)}dialog::backdrop{background:#17243a66}dialog label{margin:14px 0}
+@media(max-width:690px){.fields{grid-template-columns:1fr}main{padding-top:22px}h1{font-size:28px}.panel{padding:16px}header{padding:16px}}
+</style>
+<script src="accounts.js" defer></script><script src="admin.js" defer></script>
+</head>
+<body>
+<header><span class="brand">Personal / Administration</span><div class="top"><a href="Main.html">Main page</a><button id="logout" class="secondary">Sign out</button></div></header>
+<main id="workspace" hidden>
+<h1>Manage accounts</h1>
+<p id="signed-in"></p>
+<div class="warn"><strong>Demonstration only.</strong> Changes are stored in this browser. Public GitHub Pages files cannot enforce real access control. Never enter real credentials.</div>
+<section class="panel">
+<h2>Add a demo account</h2>
+<form id="create-form">
+<div class="fields">
+<label>Username<input id="create-name" required minlength="3" maxlength="40" autocomplete="off"></label>
+<label>Demo password<input id="create-pass" required minlength="4" maxlength="128" type="password" autocomplete="off"></label>
+<label>Role<select id="create-role"><option value="user">User</option><option value="admin">Administrator</option></select></label>
+</div><div class="buttons"><button>Add account</button></div>
+</form>
+</section>
+<section class="panel"><h2>Accounts</h2><div id="account-list"></div><div id="status" class="status" role="status" aria-live="polite"></div></section>
+<section class="panel"><h2>Shared demo accounts</h2><p class="notice">Export the account list and replace <code>accounts.json</code> in your GitHub repository to publish the defaults to other browsers. Local edits remain separate until reset. GitHub permissions control who can commit changes.</p><div class="buttons"><button id="export">Export accounts.json</button><button id="reset" class="secondary">Reset to shared defaults</button></div><p><a href="https://github.com/varun12370/Personal" target="_blank" rel="noopener noreferrer">Open GitHub repository</a></p></section>
+</main>
+<dialog id="edit-dialog">
+<form id="edit-form">
+<h2>Edit demo account</h2>
+<label>Username<input id="edit-name" required minlength="3" maxlength="40" autocomplete="off"></label>
+<label>New demo password (leave blank to keep current)<input id="edit-pass" type="password" autocomplete="off" minlength="4" maxlength="128"></label>
+<label>Role<select id="edit-role"><option value="user">User</option><option value="admin">Administrator</option></select></label>
+<div class="buttons"><button>Save changes</button><button class="secondary" id="edit-cancel" type="button">Cancel</button></div>
+</form>
+</dialog>
+<p id="load-error" role="alert" style="padding:20px" hidden>Unable to load demo accounts. <a href="index.html">Return to sign in</a>.</p>
+</body></html>
