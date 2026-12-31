@@ -24,8 +24,8 @@
       input{background:#111a2a;border-color:#65738b}.brand,.manage{color:#aac7f5}.security{color:#b9c6d8}#message{color:#ff9a9a}
     }
   </style>
-  <script src="accounts.js?v=roles2" defer></script>
-  <script src="index.js?v=roles2" defer></script>
+  <script src="accounts.js?v=supabase1" defer></script>
+  <script src="index.js?v=supabase1" defer></script>
 </head>
 <body>
   <main>
@@ -33,15 +33,15 @@
     <h1>Sign in</h1>
     <form id="login-form" method="post" autocomplete="off">
       <label for="username">Username</label>
-      <input id="username" type="text" required maxlength="40" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="Enter username">
+      <input id="username" type="text" required maxlength="40" autocapitalize="none" spellcheck="false" autocomplete="username" placeholder="Enter username">
       <label for="password">Password</label>
-      <input id="password" type="password" required maxlength="128" autocomplete="off" placeholder="Enter password">
+      <input id="password" type="password" required maxlength="128" autocomplete="current-password" placeholder="Enter password">
       <button id="submit-btn" type="submit" disabled>Sign in</button>
       <p id="message" role="status" aria-live="polite"></p>
     </form>
     <noscript>JavaScript is required for sign-in.</noscript>
     <a class="manage" href="recover.html">Forgot administrator credentials?</a>
-    <p class="security">Public, browser-only sign-in. Do not use real passwords.</p>
+    <p class="security">Sign-in is managed by Supabase. Files published on GitHub Pages remain public.</p>
   </main>
 </body>
 </html>

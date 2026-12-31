@@ -1,4 +1,1 @@
-[
-  {"id":"admin-demo","username":"demo-admin","password":"demo-admin-only","role":"admin","enabled":true},
-  {"id":"user-demo","username":"demo-user","password":"demo-user-only","role":"user","enabled":true}
-]
+[]

@@ -1,90 +1,31 @@
 "use strict";
-const $ = id => document.getElementById(id);
-let accounts = [], editingId = null;
-const normalize = s => s.trim().toLowerCase();
-const el = (tag, text, cls) => {
-  const node = document.createElement(tag);
-  node.textContent = text;
-  if (cls) node.className = cls;
-  return node;
-};
-function admin() { const a = DemoAccounts.current(accounts); return a?.role === "admin" ? a : null; }
-function status(text, error = false) {
-  const s = $("status"); s.textContent = text; s.classList.toggle("error", error);
-}
-function signOut() { DemoAccounts.logout(); location.replace("index.html"); }
-function commit(next, message) {
-  if (!admin()) { signOut(); return false; }
-  try {
-    DemoAccounts.save(next);
-    accounts = next;
-    if (!admin()) { signOut(); return false; }
-    render();
-    status(message);
-    return true;
-  } catch (error) { status(error.message || "Unable to save in this browser.", true); return false; }
-}
-function button(text, cls, callback) {
-  const b = el("button", text, cls); b.type = "button"; b.addEventListener("click", callback); return b;
-}
-function render() {
-  const current = admin();
-  if (!current) { location.replace("index.html"); return; }
-  $("signed-in").textContent = "Signed in as " + current.username + " (administrator)";
-  const list = $("account-list"); list.replaceChildren();
-  for (const a of accounts) {
-    const row = el("div", "", "row");
-    const head= el("div", "", "rowhead");
-    const title = el("h3", a.username + (a.id === current.id ? " (you)" : ""));
-    const badge = el("span", (a.role === "admin" ? "Administrator" : "User") + " · " + (a.enabled ? "Enabled" : "Disabled"), "badge");
-    head.append(title,badge); row.append(head);
-    const buttons = el("div", "", "buttons");
-    buttons.append(button("Edit", "secondary", () => {
-      editingId = a.id;
-      $("edit-name").value = a.username; $("edit-pass").value = ""; $("edit-role").value = a.role;
-      $("edit-dialog").showModal();
-    }));
-    buttons.append(button(a.enabled ? "Disable" : "Enable", "secondary", () => {
-      commit(accounts.map(x => x.id === a.id ? {...x,enabled:!x.enabled} : x), "Account updated.");
-    }));
-    buttons.append(button("Delete", "danger", () => {
-      if (confirm("Delete the account " + a.username + "?")) commit(accounts.filter(x => x.id !== a.id), "Account deleted.");
-    }));
-    row.append(buttons); list.append(row);
+const $=id=>document.getElementById(id);
+let current=null,accounts=[],editing=null,busy=false;
+function status(t,error=false){$("status").textContent=t;$("status").classList.toggle("error",error);}
+function signOut(){Accounts.logout();location.replace("index.html");}
+function node(tag,t,cls){const n=document.createElement(tag);n.textContent=t;if(cls)n.className=cls;return n;}
+function btn(t,cls,fn){const b=node("button",t,cls);b.type="button";b.addEventListener("click",fn);return b;}
+function lock(value){busy=value;document.querySelectorAll("main button,dialog button").forEach(b=>b.disabled=value);}
+function render(){
+  $("signed-in").textContent="Signed in as "+current.username+" (administrator)";
+  const list=$("account-list");list.replaceChildren();
+  for(const a of accounts){
+    const r=node("div","","row"),head=node("div","","rowhead"),buttons=node("div","","buttons");
+    head.append(node("h3",a.username+(a.id===current.id?" (you)":"")),node("span",(a.role==="admin"?"Administrator":"User")+" · "+(a.enabled?"Enabled":"Disabled"),"badge"));
+    buttons.append(btn("Edit","secondary",()=>{if(busy)return;editing=a.id;$("edit-name").value=a.username;$("edit-pass").value="";$("edit-dialog").showModal();}));
+    if(a.role!=="admin") buttons.append(btn(a.enabled?"Disable":"Enable","secondary",()=>{if(!busy&&confirm((a.enabled?"Disable":"Enable")+" "+a.username+" across all devices?")) mutate("set-enabled",{id:a.id,enabled:!a.enabled});}));
+    r.append(head,buttons);list.append(r);
   }
 }
-$("create-form").addEventListener("submit", e => {
-  e.preventDefault();
-  const newAccount = {id:crypto.randomUUID(),username:normalize($("create-name").value),
-    password:$("create-pass").value,role:$("create-role").value,enabled:true};
-  if (commit([...accounts,newAccount],"Account created.")) e.target.reset();
-});
-$("edit-form").addEventListener("submit", e => {
-  e.preventDefault();
-  const next = accounts.map(a => a.id === editingId ? {...a,username:normalize($("edit-name").value),
-    password:$("edit-pass").value || a.password,role:$("edit-role").value} : a);
-  if (commit(next,"Account updated.")) { $("edit-pass").value = ""; $("edit-dialog").close(); }
-  else { $("edit-dialog").close(); }
-});
-$("edit-cancel").addEventListener("click", () => { $("edit-pass").value = ""; $("edit-dialog").close(); });
-$("logout").addEventListener("click", signOut);
-$("export").addEventListener("click", () => {
-  if (!admin()) return signOut();
-  const blob = new Blob([JSON.stringify(accounts, null, 2) + "\n"],{type:"application/json"});
-  const url = URL.createObjectURL(blob); const link = document.createElement("a");
-  link.href = url; link.download = "accounts.json"; link.click(); setTimeout(() => URL.revokeObjectURL(url),1000);
-  status("Exported accounts for GitHub.");
-});
-$("reset").addEventListener("click", async () => {
-  if (!admin() || !confirm("Discard local changes and use shared GitHub defaults?")) return;
-  try { DemoAccounts.reset(); accounts = await DemoAccounts.load(); render(); status("Shared defaults restored."); }
-  catch (_) { status("Unable to reload shared defaults.", true); }
-});
-(async () => {
-  try {
-    accounts = await DemoAccounts.load();
-    if (!admin()) { location.replace("index.html"); return; }
-    $("workspace").hidden = false;
-    render();
-  } catch (_) { $("load-error").hidden = false; }
-})();
+async function refresh(){const data=await Accounts.request("list");current=data.current;accounts=data.accounts;render();}
+async function mutate(action,fields){
+  if(busy)return false;lock(true);status("Saving…");
+  try{const data=await Accounts.request(action,fields);if(data.signInAgain){alert("Your credentials changed. Sign in again.");signOut();return true;}await refresh();status(data.message||"Saved across all devices.");return true;}
+  catch(e){if(e.status===401||e.status===403){signOut();return false;}status(e.message,true);return false;}
+  finally{lock(false);}
+}
+$("create-form").addEventListener("submit",async e=>{e.preventDefault();const password=$("create-pass").value;$("create-pass").value="";if(await mutate("create",{username:$("create-name").value,password}))e.target.reset();});
+$("edit-form").addEventListener("submit",async e=>{e.preventDefault();const password=$("edit-pass").value;$("edit-pass").value="";const saved=await mutate("edit",{id:editing,username:$("edit-name").value,password});if(saved)$("edit-dialog").close();else{$("edit-dialog").close();}});
+$("edit-cancel").addEventListener("click",()=>{$("edit-pass").value="";$("edit-dialog").close();});
+$("logout").addEventListener("click",signOut);
+(async()=>{if(!Accounts.token())return signOut();try{await refresh();$("workspace").hidden=false;}catch(e){if(e.status===401||e.status===403)return signOut();$("load-error").hidden=false;}})();

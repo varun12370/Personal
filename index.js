@@ -1,30 +1,10 @@
 "use strict";
-const form = document.getElementById("login-form");
-const submit = document.getElementById("submit-btn");
-const message = document.getElementById("message");
-if (form && submit && message) {
-  submit.disabled = false;
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-    submit.disabled = true;
-    const username = document.getElementById("username").value.trim().toLowerCase();
-    const password = document.getElementById("password");
-    const entered = password.value;
-    password.value = "";
-    try {
-      const entries = await DemoAccounts.load();
-      const account = entries.find(a => a.enabled && a.username === username && a.password === entered);
-      if (!account) {
-        message.textContent = "Incorrect username or password.";
-        password.focus();
-        return;
-      }
-      DemoAccounts.login(account);
-      location.assign(account.role === "admin" ? "admin.html" : "Main.html");
-    } catch (error) {
-      message.textContent = "Unable to sign in. Please reload and try again.";
-    } finally {
-      submit.disabled = false;
-    }
-  });
-}
+const form=document.getElementById("login-form"),submit=document.getElementById("submit-btn"),message=document.getElementById("message");
+submit.disabled=false;
+form.addEventListener("submit",async e=>{
+  e.preventDefault(); submit.disabled=true; message.textContent="Signing in…";
+  const username=document.getElementById("username").value.trim();const input=document.getElementById("password");const password=input.value;input.value="";
+  try {Accounts.logout();const a=await Accounts.login(username,password);location.assign(a.role==="admin"?"admin.html":"Main.html");}
+  catch(err){message.textContent=err.message;input.focus();}
+  finally{submit.disabled=false;}
+});
