@@ -14,6 +14,10 @@ function render(){
     head.append(node("h3",a.username+(a.id===current.id?" (you)":"")),node("span",(a.role==="admin"?"Administrator":"User")+" · "+(a.enabled?"Enabled":"Disabled"),"badge"));
     buttons.append(btn("Edit","secondary",()=>{if(busy)return;editing=a.id;$("edit-name").value=a.username;$("edit-pass").value="";$("edit-dialog").showModal();}));
     if(a.role!=="admin") buttons.append(btn(a.enabled?"Disable":"Enable","secondary",()=>{if(!busy&&confirm((a.enabled?"Disable":"Enable")+" "+a.username+" across all devices?")) mutate("set-enabled",{id:a.id,enabled:!a.enabled});}));
+    if(a.role==="user") buttons.append(btn("Delete user","danger",()=>{
+      if(!busy && confirm("Permanently delete "+a.username+"? This removes the account from all devices and cannot be undone."))
+        mutate("delete",{id:a.id,confirmUsername:a.username});
+    }));
     r.append(head,buttons);list.append(r);
   }
 }
