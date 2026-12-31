@@ -29,8 +29,8 @@ function button(text, cls, callback) {
 }
 function render() {
   const current = admin();
-  if (!current) { location.replace("index.html?next=admin"); return; }
-  $("signed-in").textContent = "Signed in as " + current.username + " (demo administrator)";
+  if (!current) { location.replace("index.html"); return; }
+  $("signed-in").textContent = "Signed in as " + current.username + " (administrator)";
   const list = $("account-list"); list.replaceChildren();
   for (const a of accounts) {
     const row = el("div", "", "row");
@@ -48,7 +48,7 @@ function render() {
       commit(accounts.map(x => x.id === a.id ? {...x,enabled:!x.enabled} : x), "Account updated.");
     }));
     buttons.append(button("Delete", "danger", () => {
-      if (confirm("Delete the demo account " + a.username + "?")) commit(accounts.filter(x => x.id !== a.id), "Account deleted.");
+      if (confirm("Delete the account " + a.username + "?")) commit(accounts.filter(x => x.id !== a.id), "Account deleted.");
     }));
     row.append(buttons); list.append(row);
   }
@@ -57,13 +57,13 @@ $("create-form").addEventListener("submit", e => {
   e.preventDefault();
   const newAccount = {id:crypto.randomUUID(),username:normalize($("create-name").value),
     password:$("create-pass").value,role:$("create-role").value,enabled:true};
-  if (commit([...accounts,newAccount],"Demo account created.")) e.target.reset();
+  if (commit([...accounts,newAccount],"Account created.")) e.target.reset();
 });
 $("edit-form").addEventListener("submit", e => {
   e.preventDefault();
   const next = accounts.map(a => a.id === editingId ? {...a,username:normalize($("edit-name").value),
     password:$("edit-pass").value || a.password,role:$("edit-role").value} : a);
-  if (commit(next,"Demo account updated.")) { $("edit-pass").value = ""; $("edit-dialog").close(); }
+  if (commit(next,"Account updated.")) { $("edit-pass").value = ""; $("edit-dialog").close(); }
   else { $("edit-dialog").close(); }
 });
 $("edit-cancel").addEventListener("click", () => { $("edit-pass").value = ""; $("edit-dialog").close(); });
@@ -73,17 +73,17 @@ $("export").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(accounts, null, 2) + "\n"],{type:"application/json"});
   const url = URL.createObjectURL(blob); const link = document.createElement("a");
   link.href = url; link.download = "accounts.json"; link.click(); setTimeout(() => URL.revokeObjectURL(url),1000);
-  status("Exported demo accounts for GitHub.");
+  status("Exported accounts for GitHub.");
 });
 $("reset").addEventListener("click", async () => {
-  if (!admin() || !confirm("Discard local demo changes and use shared GitHub defaults?")) return;
+  if (!admin() || !confirm("Discard local changes and use shared GitHub defaults?")) return;
   try { DemoAccounts.reset(); accounts = await DemoAccounts.load(); render(); status("Shared defaults restored."); }
   catch (_) { status("Unable to reload shared defaults.", true); }
 });
 (async () => {
   try {
     accounts = await DemoAccounts.load();
-    if (!admin()) { location.replace("index.html?next=admin"); return; }
+    if (!admin()) { location.replace("index.html"); return; }
     $("workspace").hidden = false;
     render();
   } catch (_) { $("load-error").hidden = false; }

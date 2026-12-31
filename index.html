@@ -24,23 +24,23 @@
       input{background:#111a2a;border-color:#65738b}.brand,.manage{color:#aac7f5}.notice{background:#392d18;border-color:#715d36;color:#f9dc98}#message{color:#ff9a9a}
     }
   </style>
-  <script src="accounts.js?v=admin1" defer></script>
-  <script src="index.js?v=admin1" defer></script>
+  <script src="accounts.js?v=roles2" defer></script>
+  <script src="index.js?v=roles2" defer></script>
 </head>
 <body>
   <main>
     <div class="brand">Varun Karthik K</div>
     <h1>Sign in</h1>
-    <div class="notice"><strong>Demo login only.</strong> This GitHub Pages site is public. Do not enter a real password or use this form to protect private files.</div>
+    <div class="notice"><strong>Browser-only login.</strong> This GitHub Pages site is public. Do not enter a real password or use this form to protect private files.</div>
     <form id="login-form" method="post" autocomplete="off">
       <label for="username">Username</label>
-      <input id="username" type="text" required maxlength="40" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="Enter demo username">
+      <input id="username" type="text" required maxlength="40" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="Enter username">
       <label for="password">Password</label>
-      <input id="password" type="password" required maxlength="128" autocomplete="off" placeholder="Enter demo password">
+      <input id="password" type="password" required maxlength="128" autocomplete="off" placeholder="Enter password">
       <button id="submit-btn" type="submit" disabled>Sign in</button>
       <p id="message" role="status" aria-live="polite"></p>
     </form>
-    <noscript>JavaScript is required for this demonstration.</noscript>
+    <noscript>JavaScript is required for sign-in.</noscript>
     <a class="manage" href="admin.html">Administrator dashboard</a>
   </main>
 </body>
