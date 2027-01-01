@@ -23,19 +23,40 @@
       function conceal() { generation++; content.hidden = true; content.replaceChildren(); status.hidden = false; }
       function signIn() { conceal(); if (typeof Accounts !== 'undefined') Accounts.logout(); location.replace('./index.html'); }
       async function verify() {
-        conceal(); const attempt = generation;
+        conceal(); status.textContent = 'Checking sign-in…'; const attempt = generation;
         if (typeof Accounts === 'undefined' || !Accounts.token()) { signIn(); return; }
         try {
           const data = await Accounts.request('main-content');
           if (attempt !== generation) return;
           if (data.account?.role === 'admin') { location.replace('./admin.html'); return; }
-          if (data.account?.role !== 'user' || !data.account.enabled || typeof data.channel !== 'string' || typeof data.codesPath !== 'string' || typeof data.credit !== 'string') { signIn(); return; }
+          if (data.account?.role !== 'user' || !data.account.enabled || typeof data.channel !== 'string' || typeof data.credit !== 'string') { signIn(); return; }
           const channel = document.createElement('button');
           channel.textContent = 'Channel';
           channel.addEventListener('click', () => { location.href = data.channel; });
           const codes = document.createElement('button');
           codes.textContent = 'Codes';
-          codes.addEventListener('click', () => { location.href = data.codesPath; });
+          codes.addEventListener('click', async () => {
+            conceal(); const requestGeneration = generation;
+            status.textContent = 'Loading backup codes…';
+            try {
+              const file = await Accounts.request('backup-codes');
+              if (requestGeneration !== generation) return;
+              if (typeof file.text !== 'string') throw new Error('Unable to open file.');
+              const title = document.createElement('h2'); title.textContent = 'Backup codes';
+              const pre = document.createElement('pre'); pre.textContent = file.text;
+              pre.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;user-select:text;max-width:100%;padding:12px;background:#fff;color:#111;border-radius:8px';
+              const back = document.createElement('button'); back.textContent = 'Back'; back.addEventListener('click', verify);
+              const leave = document.createElement('button'); leave.textContent = 'Sign out'; leave.addEventListener('click', signIn);
+              content.replaceChildren(title, pre, back, document.createElement('br'), leave);
+              status.hidden = true; content.hidden = false;
+            } catch (error) {
+              if (requestGeneration !== generation) return;
+              if (error.status === 401 || error.status === 403) { signIn(); return; }
+              status.textContent = error.message || 'Unable to open the private file.';
+              const back = document.createElement('button'); back.textContent = 'Back'; back.addEventListener('click', verify);
+              content.replaceChildren(back); content.hidden = false;
+            }
+          });
           const heading = document.createElement('h2');
           const mark = document.createElement('mark');
           mark.textContent = data.credit;
