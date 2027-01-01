@@ -29,6 +29,16 @@ button:disabled{opacity:.55;cursor:wait}</style>
 </section>
 <section class="panel"><h2>Accounts</h2><div id="account-list"></div><div id="status" class="status" role="status" aria-live="polite"></div></section>
 
+<section class="panel" aria-labelledby="backup-file-title">
+<h2 id="backup-file-title">Replace backup codes file</h2>
+<p class="notice">Upload a new text file to private storage. The replacement becomes available to authorized users immediately.</p>
+<form id="backup-file-form">
+<label for="backup-file">Backup codes file (.txt, maximum 64 KB)</label>
+<input id="backup-file" type="file" accept=".txt,text/plain" required>
+<div class="buttons"><button type="submit" id="replace-backup-file">Replace file</button></div>
+<div id="backup-file-status" class="status" role="status" aria-live="polite"></div>
+</form>
+</section>
 </main>
 <dialog id="edit-dialog">
 <form id="edit-form">
@@ -40,4 +50,29 @@ button:disabled{opacity:.55;cursor:wait}</style>
 </form>
 </dialog>
 <p id="load-error" role="alert" style="padding:20px" hidden>Unable to load accounts. <a href="index.html">Return to sign in</a>.</p>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const form = document.getElementById('backup-file-form');
+  const input = document.getElementById('backup-file');
+  const message = document.getElementById('backup-file-status');
+  const setStatus = (text, error = false) => { message.textContent = text; message.classList.toggle('error', error); };
+  input.addEventListener('change', () => setStatus(''));
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (busy) return;
+    const file = input.files[0];
+    if (!file || !/\.txt$/i.test(file.name) || !file.size || file.size > 65536) { setStatus('Choose a non-empty .txt file no larger than 64 KB.', true); return; }
+    if (!confirm('Replace the backup codes file for all authorized users?')) return;
+    lock(true); input.disabled = true; setStatus('Uploading privately…');
+    try {
+      const text = await file.text();
+      const result = await Accounts.request('replace-backup-codes', {text});
+      form.reset(); setStatus(result.message || 'File replaced successfully.');
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) { signOut(); return; }
+      setStatus(error.message || 'Unable to replace file. Try again.', true);
+    } finally { input.disabled = false; lock(false); }
+  });
+});
+</script>
 </body></html>
