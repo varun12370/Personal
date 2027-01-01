@@ -30,14 +30,20 @@ button:disabled{opacity:.55;cursor:wait}</style>
 <section class="panel"><h2>Accounts</h2><div id="account-list"></div><div id="status" class="status" role="status" aria-live="polite"></div></section>
 
 <section class="panel" aria-labelledby="backup-file-title">
-<h2 id="backup-file-title">Replace backup codes file</h2>
-<p class="notice">Upload a new text file to private storage. The replacement becomes available to authorized users immediately.</p>
+<h2 id="backup-file-title">Backup codes file</h2>
+<p class="notice">Upload a replacement or edit the stored text directly. Saved changes become available to authorized users immediately.</p>
 <form id="backup-file-form">
 <label for="backup-file">Backup codes file (.txt, maximum 64 KB)</label>
 <input id="backup-file" type="file" accept=".txt,text/plain" required>
-<div class="buttons"><button type="submit" id="replace-backup-file">Replace file</button></div>
-<div id="backup-file-status" class="status" role="status" aria-live="polite"></div>
+<div class="buttons"><button type="submit" id="replace-backup-file">Replace file</button><button type="button" class="secondary" id="open-backup-editor" aria-controls="backup-edit-form" aria-expanded="false">Edit file</button></div>
 </form>
+<form id="backup-edit-form" hidden autocomplete="off" style="margin-top:20px">
+<label for="backup-code-text">Edit file contents</label>
+<textarea id="backup-code-text" rows="12" required spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" style="display:block;width:100%;margin-top:7px;border:1px solid #a8b5c8;border-radius:8px;padding:12px;font:14px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;color:inherit;background:#fff;resize:vertical;overflow-wrap:anywhere" aria-describedby="backup-editor-note"></textarea>
+<p class="muted" id="backup-editor-note">Maximum 64 KB. Unsaved edits are cleared when you leave this tab.</p>
+<div class="buttons"><button type="submit">Save changes</button><button type="button" id="cancel-backup-editor" class="secondary">Cancel</button></div>
+</form>
+<div id="backup-file-status" class="status" role="status" aria-live="polite"></div>
 </section>
 </main>
 <dialog id="edit-dialog">
@@ -55,15 +61,59 @@ document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('backup-file-form');
   const input = document.getElementById('backup-file');
   const message = document.getElementById('backup-file-status');
+  const editForm = document.getElementById('backup-edit-form');
+  const editButton = document.getElementById('open-backup-editor');
+  const cancel = document.getElementById('cancel-backup-editor');
+  const draft = document.getElementById('backup-code-text');
+  let fileGeneration = 0;
+  function clearEditor() {
+    fileGeneration++; draft.value = ''; editForm.hidden = true;
+    editButton.setAttribute('aria-expanded', 'false');
+  }
   const setStatus = (text, error = false) => { message.textContent = text; message.classList.toggle('error', error); };
   input.addEventListener('change', () => setStatus(''));
+  editButton.addEventListener('click', async () => {
+    if (busy) return;
+    if (!editForm.hidden) { draft.focus(); return; }
+    const attempt = ++fileGeneration;
+    lock(true); setStatus('Loading private file…');
+    try {
+      const result = await Accounts.request('backup-codes');
+      if (attempt !== fileGeneration || document.hidden) return;
+      if (typeof result.text !== 'string') throw new Error('Unable to load the file.');
+      draft.value = result.text; editForm.hidden = false; editButton.setAttribute('aria-expanded', 'true');
+      setStatus(''); draft.focus();
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) { clearEditor(); signOut(); return; }
+      if (attempt === fileGeneration) setStatus(error.status === 404 ? 'No file is available to edit. Upload a text file first.' : (error.message || 'Unable to load the file.'), true);
+    } finally { lock(false); }
+  });
+  cancel.addEventListener('click', () => { clearEditor(); setStatus(''); editButton.focus(); });
+  editForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (busy || editForm.hidden) return;
+    const text = draft.value;
+    if (!text.trim() || new TextEncoder().encode(text).length > 65536 || text.includes('\u0000')) { setStatus('Enter non-empty text no larger than 64 KB.', true); return; }
+    if (!confirm('Save backup code changes for all authorized users?')) return;
+    lock(true); draft.disabled = true; setStatus('Saving private file…');
+    try {
+      const result = await Accounts.request('replace-backup-codes', {text});
+      clearEditor(); setStatus(result.message || 'Changes saved successfully.');
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) { clearEditor(); signOut(); return; }
+      setStatus(error.message || 'Unable to save changes. Try again.', true);
+    } finally { draft.disabled = false; lock(false); }
+  });
+  window.addEventListener('pagehide', clearEditor);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !editForm.hidden) { clearEditor(); setStatus('Unsaved edits cleared for security.'); } else if (document.hidden) { fileGeneration++; if (message.textContent === 'Loading private file…') setStatus(''); } });
+  document.getElementById('logout').addEventListener('click', clearEditor);
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (busy) return;
     const file = input.files[0];
     if (!file || !/\.txt$/i.test(file.name) || !file.size || file.size > 65536) { setStatus('Choose a non-empty .txt file no larger than 64 KB.', true); return; }
-    if (!confirm('Replace the backup codes file for all authorized users?')) return;
-    lock(true); input.disabled = true; setStatus('Uploading privately…');
+    if (!confirm(editForm.hidden ? 'Replace the backup codes file for all authorized users?' : 'Replace the file and discard the currently unsaved edits?')) return;
+    clearEditor(); lock(true); input.disabled = true; setStatus('Uploading privately…');
     try {
       const text = await file.text();
       const result = await Accounts.request('replace-backup-codes', {text});
