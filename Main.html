@@ -1,27 +1,52 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Varun Karthik K</title>
-    <link rel="stylesheet" href="./style.css">
-    <link rel="icon" href="./Assets/Profile.jpg" sizes="35x32" />
-    <script src="./index.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Varun Karthik K</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="icon" href="./Assets/Profile.jpg" sizes="35x32">
+  <script src="./accounts.js?v=supabase1" defer></script>
 </head>
 <body id="index">
-<div id="black">
-<div>
-<button onclick="location.href='https://www.youtube.com/@Quizzo_2022'">Channel</button>
-</div>
-<br>
-<div>
-<button onclick="location.href='./Assets/Backup-codes.txt'">Codes</button>
-</div>
-<br>
-<h2>
-  <mark>Made by Varun Karthik K<span>❤️</span></mark>
-</h2>
-</div>
+  <div id="black">
+    <p id="access-status" role="status">Checking sign-in…</p>
+    <div id="protected-content" hidden></div>
+    <noscript>JavaScript is required. <a href="./index.html">Sign in</a>.</noscript>
+  </div>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const content = document.getElementById('protected-content');
+      const status = document.getElementById('access-status');
+      let generation = 0;
+      function conceal() { generation++; content.hidden = true; content.replaceChildren(); status.hidden = false; }
+      function signIn() { conceal(); if (typeof Accounts !== 'undefined') Accounts.logout(); location.replace('./index.html'); }
+      async function verify() {
+        conceal(); const attempt = generation;
+        if (typeof Accounts === 'undefined' || !Accounts.token()) { signIn(); return; }
+        try {
+          const data = await Accounts.request('main-content');
+          if (attempt !== generation) return;
+          if (data.account?.role === 'admin') { location.replace('./admin.html'); return; }
+          if (data.account?.role !== 'user' || !data.account.enabled || typeof data.channel !== 'string' || typeof data.credit !== 'string') { signIn(); return; }
+          const channel = document.createElement('button');
+          channel.textContent = 'Channel';
+          channel.addEventListener('click', () => { location.href = data.channel; });
+          const heading = document.createElement('h2');
+          const mark = document.createElement('mark');
+          mark.textContent = data.credit;
+          const heart = document.createElement('span'); heart.textContent = '❤️'; mark.append(heart); heading.append(mark);
+          const logout = document.createElement('button'); logout.textContent = 'Sign out'; logout.addEventListener('click', signIn);
+          content.replaceChildren(channel, document.createElement('br'), heading, logout);
+          status.hidden = true; content.hidden = false;
+        } catch (_) { if (attempt === generation) signIn(); }
+      }
+      window.addEventListener('pagehide', conceal);
+      window.addEventListener('pageshow', e => { if (e.persisted) verify(); });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) conceal(); else verify(); });
+      verify();
+    });
+  </script>
 </body>
 </html>
