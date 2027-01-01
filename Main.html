@@ -7,14 +7,35 @@
   <title>Varun Karthik K</title>
   <link rel="stylesheet" href="./style.css">
   <link rel="icon" href="./Assets/Profile.jpg" sizes="35x32">
+  <style>
+    body#index{margin:0;min-height:100vh;min-height:100svh;box-sizing:border-box;display:grid;place-items:center;padding:clamp(16px,5vw,48px);background-image:url('./Assets/Server.jpg');background-position:center;background-size:cover;background-repeat:no-repeat;background-color:#101d2c;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#f3f7ff}
+    #index *{box-sizing:border-box}#index [hidden]{display:none!important}
+    #index #black{width:min(100%,640px);margin:0;padding:clamp(24px,5vw,42px);text-align:left;background:rgba(12,22,37,.76);border:1px solid rgba(206,223,249,.28);border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.28);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+    #index #access-status{margin:0 0 12px;color:#e9f2ff;text-align:center;line-height:1.6;font-size:15px}
+    #index .dashboard-header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:28px}
+    #index .dashboard-header h1,#index .viewer-title{margin:0;color:#f3f7ff;font-size:clamp(25px,5vw,36px);line-height:1.15;font-weight:700;letter-spacing:-.045em;overflow-wrap:anywhere;font-family:inherit}
+    #index .dashboard-header p{margin:8px 0 0;color:#cfdded;font-size:14px;line-height:1.5}
+    #index button{height:auto;width:auto;max-width:none;min-height:46px;box-shadow:none;letter-spacing:normal;text-align:center;font:600 15px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;padding:12px 17px;border:1px solid rgba(207,225,250,.35);border-radius:12px;background:rgba(255,255,255,.09);color:#f3f7ff;transition:background .18s,border-color .18s,transform .18s}
+    #index button:hover{background:rgba(255,255,255,.18);border-color:rgba(207,225,250,.75)}#index button:focus-visible{outline:3px solid #a9d6ff;outline-offset:4px}#index button:active{transform:translateY(1px)}
+    #index .signout{white-space:nowrap;min-height:40px;padding:8px 13px;background:transparent;border-color:rgba(207,225,250,.45);font-size:14px}
+    #index .action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    #index .action-tile{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;gap:8px;min-height:122px;padding:22px;width:100%;border-radius:17px;background:rgba(231,241,255,.12);border:1px solid rgba(201,224,254,.30)}
+    #index .action-tile:hover{background:rgba(231,241,255,.20);border-color:#bcd9ff}#index .action-tile.primary{background:#e6efff;color:#182d49;border-color:#e6efff}#index .action-tile.primary:hover{background:#fff;border-color:#fff}
+    #index .action-label{font-size:21px;font-weight:700;color:inherit;line-height:1.15;letter-spacing:-.02em}#index .action-details{font-size:13px;font-weight:500;line-height:1.45;color:inherit;opacity:.82}
+    #index .dashboard-credit{padding-top:20px;margin:26px 0 0;border-top:1px solid rgba(207,225,250,.20);font-size:13px;color:#d2deee;text-align:center;line-height:1.5}#index .dashboard-credit span{color:inherit;margin-left:4px}
+    #index .viewer-title{font-size:25px;margin-bottom:18px}#index .codes-view{display:block;max-height:min(50vh,440px);margin:0 0 20px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;user-select:text;padding:18px;background:#ecf3ff;color:#182536;border-radius:13px;font-size:14px;line-height:1.6;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+    #index .viewer-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}#index .viewer-actions button{flex:1}
+    @media(max-width:460px){#index .dashboard-header{align-items:flex-start;gap:10px}#index .dashboard-header h1{font-size:25px}#index .action-grid{grid-template-columns:1fr}#index .action-tile{min-height:96px;padding:18px}#index #black{border-radius:20px}#index .signout{padding:8px 10px}}
+    @media(prefers-reduced-motion:reduce){#index button{transition:none}}
+  </style>
   <script src="./accounts.js?v=supabase1" defer></script>
 </head>
 <body id="index">
-  <div id="black">
+  <main id="black" aria-label="Personal dashboard">
     <p id="access-status" role="status">Checking sign-in…</p>
     <div id="protected-content" hidden></div>
     <noscript>JavaScript is required. <a href="./index.html">Sign in</a>.</noscript>
-  </div>
+  </main>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const content = document.getElementById('protected-content');
@@ -30,11 +51,16 @@
           if (attempt !== generation) return;
           if (data.account?.role === 'admin') { location.replace('./admin.html'); return; }
           if (data.account?.role !== 'user' || !data.account.enabled || typeof data.channel !== 'string' || typeof data.credit !== 'string') { signIn(); return; }
-          const channel = document.createElement('button');
-          channel.textContent = 'Channel';
+          function actionTile(label, description, primary = false) {
+            const button = document.createElement('button');
+            button.className = 'action-tile' + (primary ? ' primary' : '');
+            const name = document.createElement('span'); name.className = 'action-label'; name.textContent = label;
+            const detail = document.createElement('span'); detail.className = 'action-details'; detail.textContent = description;
+            button.append(name, detail); return button;
+          }
+          const channel = actionTile('Channel', 'Open YouTube channel', true);
           channel.addEventListener('click', () => { location.href = data.channel; });
-          const codes = document.createElement('button');
-          codes.textContent = 'Codes';
+          const codes = actionTile('Codes', 'View backup codes');
           codes.addEventListener('click', async () => {
             conceal(); const requestGeneration = generation;
             status.textContent = 'Loading backup codes…';
@@ -42,12 +68,13 @@
               const file = await Accounts.request('backup-codes');
               if (requestGeneration !== generation) return;
               if (typeof file.text !== 'string') throw new Error('Unable to open file.');
-              const title = document.createElement('h2'); title.textContent = 'Backup codes';
+              const title = document.createElement('h2'); title.className = 'viewer-title'; title.textContent = 'Backup codes';
               const pre = document.createElement('pre'); pre.textContent = file.text;
-              pre.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;user-select:text;max-width:100%;padding:12px;background:#fff;color:#111;border-radius:8px';
+              pre.className = 'codes-view';
               const back = document.createElement('button'); back.textContent = 'Back'; back.addEventListener('click', verify);
               const leave = document.createElement('button'); leave.textContent = 'Sign out'; leave.addEventListener('click', signIn);
-              content.replaceChildren(title, pre, back, document.createElement('br'), leave);
+              const actions = document.createElement('div'); actions.className = 'viewer-actions'; actions.append(back, leave);
+              content.replaceChildren(title, pre, actions);
               status.hidden = true; content.hidden = false;
             } catch (error) {
               if (requestGeneration !== generation) return;
@@ -57,12 +84,17 @@
               content.replaceChildren(back); content.hidden = false;
             }
           });
-          const heading = document.createElement('h2');
-          const mark = document.createElement('mark');
-          mark.textContent = data.credit;
-          const heart = document.createElement('span'); heart.textContent = '❤️'; mark.append(heart); heading.append(mark);
-          const logout = document.createElement('button'); logout.textContent = 'Sign out'; logout.addEventListener('click', signIn);
-          content.replaceChildren(channel, document.createElement('br'), codes, document.createElement('br'), heading, logout);
+          const header = document.createElement('div'); header.className = 'dashboard-header';
+          const intro = document.createElement('div');
+          const heading = document.createElement('h1'); heading.textContent = 'Personal dashboard';
+          const sub = document.createElement('p'); sub.textContent = 'Signed in as ' + data.account.username;
+          intro.append(heading, sub);
+          const logout = document.createElement('button'); logout.className = 'signout'; logout.textContent = 'Sign out'; logout.addEventListener('click', signIn);
+          header.append(intro, logout);
+          const grid = document.createElement('div'); grid.className = 'action-grid'; grid.append(channel, codes);
+          const credit = document.createElement('footer'); credit.className = 'dashboard-credit'; credit.textContent = data.credit;
+          const heart = document.createElement('span'); heart.textContent = '❤️'; credit.append(heart);
+          content.replaceChildren(header, grid, credit);
           status.hidden = true; content.hidden = false;
         } catch (_) { if (attempt === generation) signIn(); }
       }
