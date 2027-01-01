@@ -35,7 +35,7 @@ button:disabled{opacity:.55;cursor:wait}</style>
 <form id="backup-file-form">
 <label for="backup-file">Backup codes file (.txt, maximum 64 KB)</label>
 <input id="backup-file" type="file" accept=".txt,text/plain" required>
-<div class="buttons"><button type="submit" id="replace-backup-file">Replace file</button><button type="button" class="secondary" id="open-backup-editor" aria-controls="backup-edit-form" aria-expanded="false">Edit file</button></div>
+<div class="buttons"><button type="submit" id="replace-backup-file">Replace file</button><button type="button" class="secondary" id="open-backup-editor" aria-controls="backup-edit-form" aria-expanded="false">Edit file</button><button type="button" class="danger" id="delete-backup-file">Delete file</button></div>
 </form>
 <form id="backup-edit-form" hidden autocomplete="off" style="margin-top:20px">
 <label for="backup-code-text">Edit file contents</label>
@@ -63,6 +63,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const message = document.getElementById('backup-file-status');
   const editForm = document.getElementById('backup-edit-form');
   const editButton = document.getElementById('open-backup-editor');
+  const deleteButton = document.getElementById('delete-backup-file');
   const cancel = document.getElementById('cancel-backup-editor');
   const draft = document.getElementById('backup-code-text');
   let fileGeneration = 0;
@@ -89,6 +90,18 @@ document.addEventListener('DOMContentLoaded', () => {
     } finally { lock(false); }
   });
   cancel.addEventListener('click', () => { clearEditor(); setStatus(''); editButton.focus(); });
+  deleteButton.addEventListener('click', async () => {
+    if (busy) return;
+    if (!confirm('Permanently delete the backup codes file for all authorized users? Any unsaved edits will be discarded. This cannot be undone.')) return;
+    lock(true); input.disabled = true; draft.disabled = true; setStatus('Deleting private file…');
+    try {
+      const result = await Accounts.request('delete-backup-codes', {confirmDelete:true});
+      clearEditor(); form.reset(); setStatus(result.message || 'File deleted.');
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) { clearEditor(); signOut(); return; }
+      setStatus(error.message || 'Unable to delete file. Try again.', true);
+    } finally { input.disabled = false; draft.disabled = false; lock(false); }
+  });
   editForm.addEventListener('submit', async event => {
     event.preventDefault();
     if (busy || editForm.hidden) return;

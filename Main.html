@@ -17,6 +17,7 @@
     #index .dashboard-header p{margin:8px 0 0;color:#cfdded;font-size:14px;line-height:1.5}
     #index button{height:auto;width:auto;max-width:none;min-height:46px;box-shadow:none;letter-spacing:normal;text-align:center;font:600 15px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;padding:12px 17px;border:1px solid rgba(207,225,250,.35);border-radius:12px;background:rgba(255,255,255,.09);color:#f3f7ff;transition:background .18s,border-color .18s,transform .18s}
     #index button:hover{background:rgba(255,255,255,.18);border-color:rgba(207,225,250,.75)}#index button:focus-visible{outline:3px solid #a9d6ff;outline-offset:4px}#index button:active{transform:translateY(1px)}
+    #index .header-actions{display:flex;flex-direction:column;gap:9px;align-items:flex-end}#index .admin-return{color:#dbeaff;font-size:13px;white-space:nowrap;text-decoration:underline;text-underline-offset:3px}#index .admin-return:focus-visible{outline:3px solid #a9d6ff;outline-offset:4px}
     #index .signout{white-space:nowrap;min-height:40px;padding:8px 13px;background:transparent;border-color:rgba(207,225,250,.45);font-size:14px}
     #index .action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
     #index .action-tile{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;gap:8px;min-height:122px;padding:22px;width:100%;border-radius:17px;background:rgba(231,241,255,.12);border:1px solid rgba(201,224,254,.30)}
@@ -49,8 +50,7 @@
         try {
           const data = await Accounts.request('main-content');
           if (attempt !== generation) return;
-          if (data.account?.role === 'admin') { location.replace('./admin.html'); return; }
-          if (data.account?.role !== 'user' || !data.account.enabled || typeof data.channel !== 'string' || typeof data.credit !== 'string') { signIn(); return; }
+          if (!['user','admin'].includes(data.account?.role) || !data.account.enabled || typeof data.channel !== 'string' || typeof data.credit !== 'string') { signIn(); return; }
           function actionTile(label, description, primary = false) {
             const button = document.createElement('button');
             button.className = 'action-tile' + (primary ? ' primary' : '');
@@ -58,8 +58,8 @@
             const detail = document.createElement('span'); detail.className = 'action-details'; detail.textContent = description;
             button.append(name, detail); return button;
           }
-          const channel = actionTile('Channel', 'Open YouTube channel', true);
-          channel.addEventListener('click', () => { location.href = data.channel; });
+          const channel = actionTile('Channel', 'Open YouTube in a new tab', true);
+          channel.addEventListener('click', () => { window.open(data.channel, '_blank', 'noopener,noreferrer'); });
           const codes = actionTile('Codes', 'View backup codes');
           codes.addEventListener('click', async () => {
             conceal(); const requestGeneration = generation;
@@ -87,10 +87,14 @@
           const header = document.createElement('div'); header.className = 'dashboard-header';
           const intro = document.createElement('div');
           const heading = document.createElement('h1'); heading.textContent = 'Personal dashboard';
-          const sub = document.createElement('p'); sub.textContent = 'Signed in as ' + data.account.username;
+          const sub = document.createElement('p'); sub.textContent = 'Signed in as ' + data.account.username + (data.account.role === 'admin' ? ' (administrator)' : '');
           intro.append(heading, sub);
           const logout = document.createElement('button'); logout.className = 'signout'; logout.textContent = 'Sign out'; logout.addEventListener('click', signIn);
-          header.append(intro, logout);
+          const headerActions = document.createElement('div'); headerActions.className = 'header-actions';
+          if (data.account.role === 'admin') {
+            const adminLink = document.createElement('a'); adminLink.href = './admin.html'; adminLink.className = 'admin-return'; adminLink.textContent = 'Admin dashboard'; headerActions.append(adminLink);
+          }
+          headerActions.append(logout); header.append(intro, headerActions);
           const grid = document.createElement('div'); grid.className = 'action-grid'; grid.append(channel, codes);
           const credit = document.createElement('footer'); credit.className = 'dashboard-credit'; credit.textContent = data.credit;
           const heart = document.createElement('span'); heart.textContent = '❤️'; credit.append(heart);
