@@ -58,7 +58,7 @@
             const detail = document.createElement('span'); detail.className = 'action-details'; detail.textContent = description;
             button.append(name, detail); return button;
           }
-          const channel = actionTile('Channel', 'My youtube channel', true);
+          const channel = actionTile('Channel', 'My YouTube channel', true);
           channel.addEventListener('click', () => { window.open(data.channel, '_blank', 'noopener,noreferrer'); });
           const codes = actionTile('Codes', 'View backup codes');
           codes.addEventListener('click', async () => {
